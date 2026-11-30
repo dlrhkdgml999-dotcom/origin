@@ -25,10 +25,24 @@ video::cue{font-size:18px;background:rgba(20,20,24,.85);color:#fff;line-height:1
 .player:fullscreen .bar{position:fixed;top:0;right:0;width:auto;background:rgba(17,17,17,.72);border-bottom-left-radius:14px;transition:opacity .4s}
 .player:fullscreen .bar.hide{opacity:0;pointer-events:none}
 .ctl button{white-space:nowrap;background:#2A2D35;color:#F2EEE4;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:14px;letter-spacing:0}
+.chap{display:none;width:100%;box-sizing:border-box;padding:8px 14px 4px;background:#111}
+body.hasch .chap{display:block}
+body.hasch .player video{height:calc(100vh - 46px - 74px);height:calc(100dvh - 46px - 74px)}
+.tl{position:relative;height:8px;margin:6px 4px 14px;background:#3A3D45;border-radius:4px;cursor:pointer}
+.tl .tf{position:absolute;left:0;top:0;bottom:0;width:0;background:#E0479E;border-radius:4px}
+.tl .tk{position:absolute;top:-5px;width:3px;height:18px;background:#F2EEE4;border-radius:2px;transform:translateX(-1px)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#2A2D35;color:#D8D5CE;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:14px}
+.chips button.on{background:#E0479E;border-color:#E0479E;color:#fff;font-weight:700}
+body.land .chap,.player:fullscreen .chap{position:fixed;left:0;bottom:56px;width:auto;max-width:70vw;background:rgba(17,17,17,.72);border-radius:0 14px 14px 0;transition:opacity .4s}
+body.land.hasch .player video{height:100vh;height:100dvh}
+body.land .chap .tl,.player:fullscreen .chap .tl{display:none}
+body.land .chap.hide,.player:fullscreen .chap.hide{opacity:0;pointer-events:none}
 </style></head><body>
 <div class="wait" id="wait"><div class="box"><div class="logo"><span>O</span>RIGIN</div>
 <div class="id" id="id"></div><p id="msg">영상을 찾는 중…</p></div></div>
 <div class="player" id="player"><video id="vid" controls playsinline preload="auto" crossorigin="anonymous" controlslist="nofullscreen nodownload noplaybackrate" disablepictureinpicture><track id="trk" kind="subtitles" srclang="ko" label="자막"></video>
+<div class="chap" id="chap"><div class="tl" id="tl"><div class="tf" id="tf"></div></div><div class="chips" id="chips"></div></div>
 <div class="bar"><span>ORIGIN</span><span class="ctl"><button id="back">⟲ 10초</button><button id="spd">1배속</button><button id="cc">자막 끔</button><button id="fs">⛶ 크게</button></span><b id="cap"></b></div></div>
 <script>
 const v=new URLSearchParams(location.search).get('v')||'';
@@ -72,6 +86,17 @@ fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{fsb.textContent=fsEl()?'⛶ 작게':'⛶ 크게';document.body.classList.toggle('fsm',!!fsEl());setTimeout(()=>pick(false),300);}));
     function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2500);}
     document.getElementById('back').onclick=()=>{vd.currentTime=Math.max(0,vd.currentTime-10);};
+    // 단계 칩: 막힌 단계부터 바로 — chapters.json {영상: [[초, 이름], …]}
+    fetch('chapters.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(C=>{const L=C[v]; if(!L||!L.length) return;
+      document.body.classList.add('hasch'); const box=document.getElementById('chips'), tl=document.getElementById('tl'), tf=document.getElementById('tf');
+      const bs=L.map(([t,n])=>{const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{vd.currentTime=t; vd.play().catch(()=>{});}; box.appendChild(b); return b;});
+      function ticks(){ if(!vd.duration||tl.dataset.done) return; tl.dataset.done=1; L.forEach(([t])=>{const k=document.createElement('div'); k.className='tk'; k.style.left=(100*t/vd.duration)+'%'; tl.appendChild(k);}); }
+      tl.onclick=e=>{const r=tl.getBoundingClientRect(); if(vd.duration) vd.currentTime=vd.duration*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));};
+      let cur=-1; function upd(){ ticks(); const t=vd.currentTime; if(vd.duration) tf.style.width=(100*t/vd.duration)+'%';
+        let k=-1; L.forEach(([s],i)=>{if(t>=s-0.05)k=i;}); if(k!==cur){cur=k; bs.forEach((b,i)=>b.classList.toggle('on',i===k)); if(k>=0) bs[k].scrollIntoView({block:'nearest',inline:'nearest'});} }
+      ['timeupdate','loadedmetadata','seeked'].forEach(ev=>vd.addEventListener(ev,upd)); upd();
+      const ch=document.getElementById('chap'); new MutationObserver(()=>ch.classList.toggle('hide',bar.classList.contains('hide'))).observe(bar,{attributes:true,attributeFilter:['class']});
+    }).catch(()=>{});
     window.addEventListener('resize',()=>pick(false)); window.addEventListener('orientationchange',()=>setTimeout(()=>pick(false),300));
   } else { location.replace(u); }   // 유튜브 등 바깥 주소
 }).catch(()=>{document.getElementById('msg').textContent='잠시 후 다시 시도해 주세요.';});
