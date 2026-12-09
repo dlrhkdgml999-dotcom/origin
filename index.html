@@ -48,14 +48,18 @@ body.land .chap.hide,.player:fullscreen .chap.hide{opacity:0;pointer-events:none
 <div class="bar"><span>ORIGIN</span><span class="ctl"><button id="back">⟲ 10초</button><button id="spd">1배속</button><button id="cc">자막 끔</button><button id="fs">⛶ 크게</button><button id="stuck">🙋 막혔어요</button></span><b id="cap"></b></div></div>
 <script>
 const v=new URLSearchParams(location.search).get('v')||'';
-document.getElementById('id').textContent=v||'ID 없음';
+const BK={c1:'공통수학1',ds:'대수',ht:'확률과 통계',mj:'미적분Ⅰ',c2:'공통수학2'};
+function lab(id){const m=id.match(/^(c1|ds|ht|mj|c2)-(.+)$/); if(!m) return id; let r=m[2];   // 책에 찍힌 번호로: W38-11 → 38-11, P10-1 → P10 대표, T1-2 → 도전 1-2
+  if(/^W\d/.test(r)) r=r.slice(1); else if(/^P\d+-1$/.test(r)) r=r.replace(/-1$/,' 대표'); else if(/^T\d/.test(r)) r='도전 '+r.slice(1);
+  return BK[m[1]]+' '+r;}
+document.getElementById('id').textContent=v?lab(v):'ID 없음';
 fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
   const u=m[v];
   if(!u){document.getElementById('msg').innerHTML='이 문제의 풀이 영상은 아직 준비 중이에요.<br>곧 올라와요!';return;}
   if(/\.mp4(\?|$)/.test(u)){   // 이 사이트에 올린 영상은 바로 재생 — 세로판(…mp4)·가로판(…_w.mp4), 폰 방향을 돌리면 보던 시간 그대로 바꿈
     document.getElementById('wait').style.display='none';
     const p=document.getElementById('player'),vd=document.getElementById('vid');p.style.display='flex';
-    document.getElementById('cap').textContent=v.replace(/^c1-/,'').replace(/-1$/,' 대표 풀이');
+    document.getElementById('cap').textContent=lab(v);
     const wide=u.replace(/\.mp4/,'_w.mp4'); let hasWide=false, switching=false, chapK=-1;
     fetch(wide,{method:'HEAD'}).then(r=>{hasWide=r.ok;pick(true);}).catch(()=>pick(true));
     function land(){return window.innerWidth>window.innerHeight;}
