@@ -17,6 +17,7 @@ body.land .bar.hide{opacity:0;pointer-events:none}body.land .bar>span:first-chil
 .bar{width:100%;max-width:none;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;box-sizing:border-box;color:#D9C3A0;font-size:13px;letter-spacing:.08em}
 .bar b{color:#F2EEE4;letter-spacing:0;font-size:14px}
 .ctl{display:flex;gap:8px}.ctl button.on{background:#E0479E;border-color:#E0479E}
+#stuck{background:#3A2A35;border-color:#E0479E;color:#FFD9EC}
 video::cue{font-size:18px;background:rgba(20,20,24,.85);color:#fff;line-height:1.4}
 @media (max-width:480px){.bar>span:first-child,.bar b{display:none}.bar{justify-content:center}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .3s;z-index:9;white-space:nowrap}
@@ -38,12 +39,13 @@ body.land .chap,.player:fullscreen .chap{position:fixed;left:0;bottom:56px;width
 body.land.hasch .player video{height:100vh;height:100dvh}
 body.land .chap .tl,.player:fullscreen .chap .tl{display:none}
 body.land .chap.hide,.player:fullscreen .chap.hide{opacity:0;pointer-events:none}
+@media (max-width:400px){.bar{padding:10px 6px}.ctl{gap:4px}.ctl button{padding:6px 6px;font-size:12.5px}}
 </style></head><body>
 <div class="wait" id="wait"><div class="box"><div class="logo"><span>O</span>RIGIN</div>
 <div class="id" id="id"></div><p id="msg">영상을 찾는 중…</p></div></div>
 <div class="player" id="player"><video id="vid" controls playsinline preload="auto" crossorigin="anonymous" controlslist="nofullscreen nodownload noplaybackrate" disablepictureinpicture><track id="trk" kind="subtitles" srclang="ko" label="자막"></video>
 <div class="chap" id="chap"><div class="tl" id="tl"><div class="tf" id="tf"></div></div><div class="chips" id="chips"></div></div>
-<div class="bar"><span>ORIGIN</span><span class="ctl"><button id="back">⟲ 10초</button><button id="spd">1배속</button><button id="cc">자막 끔</button><button id="fs">⛶ 크게</button></span><b id="cap"></b></div></div>
+<div class="bar"><span>ORIGIN</span><span class="ctl"><button id="back">⟲ 10초</button><button id="spd">1배속</button><button id="cc">자막 끔</button><button id="fs">⛶ 크게</button><button id="stuck">🙋 막혔어요</button></span><b id="cap"></b></div></div>
 <script>
 const v=new URLSearchParams(location.search).get('v')||'';
 document.getElementById('id').textContent=v||'ID 없음';
@@ -54,12 +56,12 @@ fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     document.getElementById('wait').style.display='none';
     const p=document.getElementById('player'),vd=document.getElementById('vid');p.style.display='flex';
     document.getElementById('cap').textContent=v.replace(/^c1-/,'').replace(/-1$/,' 대표 풀이');
-    const wide=u.replace(/\.mp4/,'_w.mp4'); let hasWide=false;
+    const wide=u.replace(/\.mp4/,'_w.mp4'); let hasWide=false, switching=false, chapK=-1;
     fetch(wide,{method:'HEAD'}).then(r=>{hasWide=r.ok;pick(true);}).catch(()=>pick(true));
     function land(){return window.innerWidth>window.innerHeight;}
     function pick(first){const want=(hasWide&&land())?wide:u; if(vd.dataset.src===want)return;
-      const t=vd.currentTime||0, playing=!vd.paused; vd.dataset.src=want; vd.src=want; document.body.classList.toggle('land',want===wide);
-      vd.addEventListener('loadedmetadata',()=>{ if(t) vd.currentTime=t; if(first||playing) vd.play().catch(()=>{}); },{once:true});}
+      const t=vd.currentTime||0, playing=!vd.paused; switching=true; vd.dataset.src=want; vd.src=want; document.body.classList.toggle('land',want===wide);
+      vd.addEventListener('loadedmetadata',()=>{ if(t) vd.currentTime=t; if(first||playing) vd.play().catch(()=>{}); setTimeout(()=>{switching=false;},800); },{once:true});}
     pick(true);
     const S=[1,1.25,1.5,0.75]; let si=0;
     document.getElementById('spd').onclick=()=>{si=(si+1)%S.length; vd.playbackRate=S[si]; document.getElementById('spd').textContent=S[si]+'배속';};
@@ -93,10 +95,32 @@ fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
       function ticks(){ if(!vd.duration||tl.dataset.done) return; tl.dataset.done=1; L.forEach(([t])=>{const k=document.createElement('div'); k.className='tk'; k.style.left=(100*t/vd.duration)+'%'; tl.appendChild(k);}); }
       tl.onclick=e=>{const r=tl.getBoundingClientRect(); if(vd.duration) vd.currentTime=vd.duration*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));};
       let cur=-1; function upd(){ ticks(); const t=vd.currentTime; if(vd.duration) tf.style.width=(100*t/vd.duration)+'%';
-        let k=-1; L.forEach(([s],i)=>{if(t>=s-0.05)k=i;}); if(k!==cur){cur=k; bs.forEach((b,i)=>b.classList.toggle('on',i===k)); if(k>=0) bs[k].scrollIntoView({block:'nearest',inline:'nearest'});} }
+        let k=-1; L.forEach(([s],i)=>{if(t>=s-0.05)k=i;}); chapK=k; if(k!==cur){cur=k; bs.forEach((b,i)=>b.classList.toggle('on',i===k)); if(k>=0) bs[k].scrollIntoView({block:'nearest',inline:'nearest'});} }
       ['timeupdate','loadedmetadata','seeked'].forEach(ev=>vd.addEventListener(ev,upd)); upd();
       const ch=document.getElementById('chap'); new MutationObserver(()=>ch.classList.toggle('hide',bar.classList.contains('hide'))).observe(bar,{attributes:true,attributeFilter:['class']});
     }).catch(()=>{});
+    // 막힘 기록 — 누가 봤는지는 안 남김(폰마다 익명 번호). 겨울에 많이 막힌 단계만 더 쉽게 다시 만든다
+    const LOG='https://mathtutor-6vwy.onrender.com/api/vlog';
+    function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let c=null;try{c=crypto.getRandomValues(new Uint8Array(n));}catch(e){} let r='';for(let i=0;i<n;i++)r+=a[(c?c[i]:Math.floor(Math.random()*256))%a.length];return r;}
+    let dev='';try{dev=localStorage.getItem('origin_dev')||'';if(!/^[A-Za-z0-9]{6,32}$/.test(dev)){dev=rid(16);localStorage.setItem('origin_dev',dev);}}catch(e){dev=dev||rid(16);}
+    const sess=rid(12), Q=[], said=new Set(); let far=0, lastT=0, viewed=false, sentFar=-1;
+    const now=()=>+((vd.currentTime||0).toFixed(1));
+    function ev(e,o){ if(Q.length<300) Q.push(Object.assign({e:e,t:now()},o||{})); }
+    function flush(){ while(Q.length){ const b=JSON.stringify({v:v,d:dev,s:sess,dur:+((vd.duration||0).toFixed(1)),ev:Q.splice(0,60)}); let ok=false;
+      try{ok=navigator.sendBeacon(LOG,new Blob([b],{type:'text/plain'}));}catch(e){}
+      if(!ok){try{fetch(LOG,{method:'POST',body:b,mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'}}).catch(()=>{});}catch(e){}} } }
+    vd.addEventListener('play',()=>{ if(!viewed){viewed=true; ev('view');} });
+    vd.addEventListener('timeupdate',()=>{ if(switching||vd.seeking) return; lastT=vd.currentTime; if(lastT>far) far=lastT; });
+    vd.addEventListener('seeking',()=>{ if(switching) return; const to=vd.currentTime; if(lastT-to>1.5) ev('back',{t:+lastT.toFixed(1),t2:+to.toFixed(1)}); });
+    vd.addEventListener('seeked',()=>{ if(!switching) lastT=vd.currentTime; });
+    vd.addEventListener('pause',()=>{ if(!switching&&!vd.ended&&viewed) ev('pause'); });
+    vd.addEventListener('ended',()=>{ far=vd.duration||far; ev('end'); flush(); });
+    function leave(){ if(viewed&&far>sentFar){ sentFar=far; ev('leave',{t2:+far.toFixed(1)}); } flush(); }
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') leave(); });
+    window.addEventListener('pagehide',leave); setInterval(flush,30000);
+    document.getElementById('stuck').onclick=()=>{ const key=chapK>=0?'k'+chapK:'t'+Math.floor(vd.currentTime/20);
+      if(said.has(key)){ toast('벌써 알려 줬어요 · 고마워요'); return; }
+      said.add(key); ev('stuck',{k:chapK}); flush(); toast('고마워요! 이 부분은 더 쉽게 고칠게요'); };
     window.addEventListener('resize',()=>pick(false)); window.addEventListener('orientationchange',()=>setTimeout(()=>pick(false),300));
   } else { location.replace(u); }   // 유튜브 등 바깥 주소
 }).catch(()=>{document.getElementById('msg').textContent='잠시 후 다시 시도해 주세요.';});
