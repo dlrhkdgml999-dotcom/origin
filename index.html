@@ -26,6 +26,7 @@ video::cue{font-size:18px;background:rgba(20,20,24,.85);color:#fff;line-height:1
 .sh h3{margin:0 0 4px;font-size:17px;color:#fff}.sh .sub{color:#B9B4AA;font-size:13px;margin-bottom:12px}.sh .lbl{margin:14px 0 8px;font-size:14px;color:#FFD9EC;font-weight:700}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{background:#2A2A32;border:1px solid #444;color:#F2EEE4;border-radius:18px;padding:8px 12px;font-size:14px}.opts button.on{background:#E0479E;border-color:#E0479E;color:#fff}
 .bigs{display:flex;gap:10px}.bigs button{flex:1;border:0;border-radius:14px;padding:13px 8px;font-size:15px;font-weight:700;color:#fff}
+.gem2{display:block;width:100%;margin-top:8px;background:none;border:1px solid #4A6FE3;color:#AFC2FF;border-radius:12px;padding:9px;font-size:14px}
 .b-ok{background:#2F6FD6}.b-no{background:#E0479E}.b-gpt{background:#10A37F}.b-gem{background:#4A6FE3}
 .sh .note{font-size:12.5px;color:#9A968E;margin-top:8px}
 @media (max-height:520px){.sh{padding:12px 14px 8px;max-height:96vh;font-size:14px}.sh .sub,.sh .note{display:none}.sh .lbl{margin:8px 0 6px}.opts button{padding:6px 10px;font-size:13px}.bigs button{padding:10px 6px;font-size:14px}.sh .shx{margin-top:6px}}   /* 가로 화면: 한 화면에 다 보이게 */.sh .shx{display:block;margin:14px auto 0;background:none;border:0;color:#B9B4AA;font-size:14px;padding:6px 14px}
@@ -151,7 +152,7 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     sheet.onclick=e=>{ if(e.target===sheet) closeSheet(); };
     const WHY=[[1,'왜 그렇게 되는지 모르겠어요'],[2,'계산이 빨라요'],[3,'그림이 헷갈려요'],[4,'말이 빨라요']];
     const stepName=k=>{ if(k<0) return '문제'; return (CH[k]&&CH[k][1])||('단계 '+(k+1)); };
-    const aiBtns='<div class="bigs"><button class="b-gpt" data-ai="1">ChatGPT로 물어보기</button><button class="b-gem" data-ai="2">Gemini로 물어보기</button></div><div class="note">문제랑 영상 설명을 담은 질문이 자동으로 들어가요. 입력창이 비어 있으면 길게 눌러 붙여넣기만 하면 돼요.</div>';
+    const aiBtns='<div class="bigs"><button class="b-gpt" data-ai="1">ChatGPT로 물어보기 <span style="font-weight:400;font-size:12.5px">· 그림까지</span></button></div><button class="gem2" data-ai="2">Gemini로 물어보기</button><div class="note">문제랑 영상 설명을 담은 질문이 자동으로 들어가요. 입력창이 비어 있으면 길게 눌러 붙여넣기만 하면 돼요.</div>';
     function stuckSheet(k){
       openSheet('<h3>🙋 '+stepName(k)+'에서 막혔군요</h3><div class="sub">알려 줘서 고마워요. 이 부분은 더 쉽게 고칠게요.</div>'
         +'<div class="lbl">어디가 어려웠어요? <span style="font-weight:400;color:#9A968E">(안 골라도 돼요)</span></div><div class="opts" id="whys">'+WHY.map(([c,n])=>'<button data-w="'+c+'">'+n+'</button>').join('')+'</div>'
@@ -181,7 +182,7 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     }
     // ── AI 질문 글 (ask/<영상>.json: 문제 · 정답 · 단계별 영상 설명) ──
     let ASK=null; fetch('ask/'+v+'.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{ASK=d;}).catch(()=>{});
-    function askText(ks){
+    function askText(ks,prov){
       const d=ASK, L=[];
       if(!d) return '수학 문제 풀이 영상('+lab(v)+')을 봤는데 '+(ks.length?ks.map(stepName).join(', ')+' 부분이':'풀이가')+' 이해가 안 돼. 쉽게 한 단계씩 설명해 줘.';
       const S=d.steps, all=Object.keys(S).map(Number).sort((a,b)=>a-b), pick=ks.length?ks:all.filter(k=>k>=0);
@@ -195,14 +196,14 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
         '- 영상과 같은 풀이 방법으로, 이해 안 된 부분만 더 쉽게 다시 설명해 줘. 다른 풀이로 바꾸지 마.',
         '- '+d.course+' 교육과정 안에서 배우는 방법만 써 줘.',
         '- 한 번에 길게 말하지 말고, 한 단계씩 짧게 설명한 다음 내가 이해했는지 질문 하나로 확인하고 넘어가 줘.',
-        '- 왜 그렇게 되는지 이유를 꼭 말해 주고, 그림이나 표가 도움이 되면 그려 줘.',
+        '- 왜 그렇게 되는지 이유를 꼭 말해 줘.', prov===2?'- 그림은 영상에 이미 있으니 새로 그리지 말고, 어디를 봐야 하는지 좌표나 표로 짚어 줘.':'- 그래프나 그림이 도움이 되면 정확하게 그려 줘. 좌표·교점·꼭짓점은 계산해서 맞게.',
         '- 정답은 이미 알고 있으니까 답보다 과정을 이해시키는 데 집중해 줘.');
       if(/근계관|접접/.test(txt)) L.push('- 영상에서 쓴 말(근계관 = 근과 계수의 관계, 접접 = 접하면 연립해서 판별식 D=0)은 그대로 써 줘.');
       L.push('- 친근한 반말로, 쉬운 말로.');
       return L.join('\n');
     }
     function askAI(prov,ks){
-      const q=askText(ks);
+      const q=askText(ks,prov);
       try{ navigator.clipboard&&navigator.clipboard.writeText(q).catch(()=>{}); }catch(e){}
       ev('ai',{k:ks.length?ks[0]:-9,t2:prov}); flush();
       const enc=encodeURIComponent(q), long=enc.length>14000;
