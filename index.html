@@ -17,7 +17,7 @@ body.land .bar.hide{opacity:0;pointer-events:none}body.land .bar>span:first-chil
 .bar{width:100%;max-width:none;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;box-sizing:border-box;color:#D9C3A0;font-size:13px;letter-spacing:.08em}
 .bar b{color:#F2EEE4;letter-spacing:0;font-size:14px}
 .ctl{display:flex;gap:8px}.ctl button.on{background:#E0479E;border-color:#E0479E}
-#stuck{background:#3A2A35;border-color:#E0479E;color:#FFD9EC}
+#stuck{background:#3A2A35;border-color:#E0479E;color:#FFD9EC;transition:transform .15s}#stuck.done{background:#E0479E;color:#fff}#stuck.pop{transform:scale(1.12)}
 video::cue{font-size:18px;background:rgba(20,20,24,.85);color:#fff;line-height:1.4}
 @media (max-width:480px){.bar>span:first-child,.bar b{display:none}.bar{justify-content:center}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .3s;z-index:9;white-space:nowrap}
@@ -86,7 +86,7 @@ fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
       else { toast('화면을 가로로 돌리면 가득 크게 보여요'); }   // 아이폰 사파리는 영상 말고는 전체화면이 안 됨
     };
     ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{fsb.textContent=fsEl()?'⛶ 작게':'⛶ 크게';document.body.classList.toggle('fsm',!!fsEl());setTimeout(()=>pick(false),300);}));
-    function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2500);}
+    function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';} const host=fsEl()||document.body; if(t.parentNode!==host) host.appendChild(t);t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2500);}
     document.getElementById('back').onclick=()=>{vd.currentTime=Math.max(0,vd.currentTime-10);};
     // 단계 칩: 막힌 단계부터 바로 — chapters.json {영상: [[초, 이름], …]}
     fetch('chapters.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(C=>{const L=C[v]; if(!L||!L.length) return;
@@ -118,9 +118,14 @@ fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     function leave(){ if(viewed&&far>sentFar){ sentFar=far; ev('leave',{t2:+far.toFixed(1)}); } flush(); }
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') leave(); });
     window.addEventListener('pagehide',leave); setInterval(flush,30000);
-    document.getElementById('stuck').onclick=()=>{ const key=chapK>=0?'k'+chapK:'t'+Math.floor(vd.currentTime/20);
+    // 누르면 버튼이 바로 '✓ 알려 줬어요'로 — 크게 보기 · 가로 화면에서도 눌린 게 보이게. 다음 단계로 가면 다시 '🙋 막혔어요'
+    const sb=document.getElementById('stuck'), skey=()=>chapK>=0?'k'+chapK:'t'+Math.floor(vd.currentTime/20);
+    function stuckUI(){ const on=said.has(skey()); sb.classList.toggle('done',on); sb.textContent=on?'✓ 알려 줬어요':'🙋 막혔어요'; }
+    vd.addEventListener('timeupdate',stuckUI); vd.addEventListener('seeked',stuckUI);
+    sb.onclick=()=>{ const key=skey(); sb.classList.add('pop'); setTimeout(()=>sb.classList.remove('pop'),160);
       if(said.has(key)){ toast('벌써 알려 줬어요 · 고마워요'); return; }
-      said.add(key); ev('stuck',{k:chapK}); flush(); toast('고마워요! 이 부분은 더 쉽게 고칠게요'); };
+      said.add(key); ev('stuck',{k:chapK}); flush(); stuckUI(); try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}
+      toast('고마워요! 이 부분은 더 쉽게 고칠게요'); };
     window.addEventListener('resize',()=>pick(false)); window.addEventListener('orientationchange',()=>setTimeout(()=>pick(false),300));
   } else { location.replace(u); }   // 유튜브 등 바깥 주소
 }).catch(()=>{document.getElementById('msg').textContent='잠시 후 다시 시도해 주세요.';});
