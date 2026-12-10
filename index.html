@@ -152,7 +152,7 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     sheet.onclick=e=>{ if(e.target===sheet) closeSheet(); };
     const WHY=[[1,'왜 그렇게 되는지 모르겠어요'],[2,'계산이 빨라요'],[3,'그림이 헷갈려요'],[4,'말이 빨라요']];
     const stepName=k=>{ if(k<0) return '문제'; return (CH[k]&&CH[k][1])||('단계 '+(k+1)); };
-    const aiBtns='<div class="bigs"><button class="b-gpt" data-ai="1">ChatGPT로 물어보기 <span style="font-weight:400;font-size:12.5px">· 그림까지</span></button></div><button class="gem2" data-ai="2">Gemini로 물어보기</button><div class="note">문제랑 영상 설명을 담은 질문이 자동으로 들어가요. 입력창이 비어 있으면 길게 눌러 붙여넣기만 하면 돼요.</div>';
+    const aiBtns='<div class="bigs"><button class="b-gpt" data-ai="1">ChatGPT로 물어보기 <span style="font-weight:400;font-size:12.5px">· 그림 + 핵심만</span></button></div><button class="gem2" data-ai="2">Gemini로 물어보기</button><div class="note">문제랑 영상 설명을 담은 질문이 자동으로 들어가요. 입력창이 비어 있으면 길게 눌러 붙여넣기만 하면 돼요.</div>';
     function stuckSheet(k){
       openSheet('<h3>🙋 '+stepName(k)+'에서 막혔군요</h3><div class="sub">알려 줘서 고마워요. 이 부분은 더 쉽게 고칠게요.</div>'
         +'<div class="lbl">어디가 어려웠어요? <span style="font-weight:400;color:#9A968E">(안 골라도 돼요)</span></div><div class="opts" id="whys">'+WHY.map(([c,n])=>'<button data-w="'+c+'">'+n+'</button>').join('')+'</div>'
@@ -184,22 +184,26 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     let ASK=null; fetch('ask/'+v+'.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{ASK=d;}).catch(()=>{});
     function askText(ks,prov){
       const d=ASK, L=[];
-      if(!d) return '수학 문제 풀이 영상('+lab(v)+')을 봤는데 '+(ks.length?ks.map(stepName).join(', ')+' 부분이':'풀이가')+' 이해가 안 돼. 쉽게 한 단계씩 설명해 줘.';
+      const RULE=['[이렇게 답해 줘 — 짧고 깔끔하게]',
+        '1) 맨 위에 「핵심」 한 줄: 이 부분이 왜 그렇게 되는지 한 문장으로.',
+        prov===1?'2) 그림 1장: 파이썬(matplotlib)으로 정확하게 그려서 그림만 보여 줘(코드는 보여 주지 마). 이미지 생성 말고 코드로. 필요한 것만(축·도형·핵심 점), 색은 2~3가지, 중요한 점·길이에 값을 적고, 너무 납작하거나 작아서 안 보이면 비율은 보기 좋게 바꿔도 돼(값은 그대로), 그림 안 글자는 영어·숫자·기호만(한글은 깨져). 그림이 도움이 안 되는 부분이면 빼.'
+                :'2) 그림이 도움이 되면 1장만: 필요한 것만(축·도형·핵심 점) 정확하게, 중요한 점·길이에 값을 적어 줘. 도움이 안 되면 빼.',
+        '3) 풀이는 ①②③ 세 줄 안으로(풀이 전체를 물으면 다섯 줄까지). 한 줄에 식 하나 + 짧은 이유.',
+        '4) 마지막 한 줄: 이해됐는지 묻는 질문 하나.',
+        '- 이것 말고는 쓰지 마: 인사·칭찬·다른 풀이·정리 반복·긴 문단·표 없이, 그림 빼고 10줄 안으로.',
+        '- 내가 더 물어보면 그때도 같은 방식(핵심 한 줄 → 짧게)으로.'];
+      const TAIL=n=>['- 영상과 같은 풀이 방법으로. '+n+' 교육과정 안에서 배우는 방법만.','- 정답은 이미 알고 있어. 친근한 반말, 쉬운 말.'];
+      if(!d){ L.push('수학 문제 풀이 영상('+lab(v)+')을 봤는데 '+(ks.length?ks.map(stepName).join(', ')+' 부분이':'풀이가')+' 이해가 안 돼.','',...RULE,...TAIL('고등학교')); return L.join('\n'); }
       const S=d.steps, all=Object.keys(S).map(Number).sort((a,b)=>a-b), pick=ks.length?ks:all.filter(k=>k>=0);
-      L.push('나는 '+d.course+'를 공부하는 학생이야. 아래 문제의 풀이 영상을 봤는데 '+(ks.length?'[이해 안 된 부분]이':'풀이가')+' 잘 이해가 안 돼.');
-      L.push('','[문제 '+d.no+'] '+d.q);
+      const q=String(d.q||'').replace(/^[A-Za-zΑ-ω'′ ]{2,}(?=[가-힣$\[(])/,'');   // 그림 이름표(ABC…)가 앞에 붙은 옛 글
+      L.push('나는 '+d.course+'를 공부하는 학생이야. 아래 문제 풀이 영상을 봤는데 '+(ks.length?'[이해 안 된 부분]이':'풀이가')+' 잘 이해가 안 돼.');
+      L.push('','[문제 '+d.no+'] '+q);
+      if(d.fig||q!==d.q) L.push('(문제에 그림이 있었어. 아래 영상 설명을 보고 같은 그림을 다시 그려 줘.)');
       if(d.choices&&d.choices.length) L.push(d.choices.map((c,i)=>'①②③④⑤'[i]+' '+c).join('   '));
       L.push('[정답] '+d.a,'','[영상 풀이 순서] '+all.filter(k=>k>=0).map(k=>S[k].name).join(' → '));
       pick.forEach(k=>{ if(!S[k]) return; if(!S[k].lines.length){ L.push('','[이해 안 된 부분] '+S[k].name); return; } L.push('','[이해 안 된 부분: '+S[k].name+'] 영상에서 한 설명'); S[k].lines.forEach(x=>L.push('- '+x)); });
-      const txt=JSON.stringify(S);
-      L.push('','[이렇게 설명해 줘]',
-        '- 영상과 같은 풀이 방법으로, 이해 안 된 부분만 더 쉽게 다시 설명해 줘. 다른 풀이로 바꾸지 마.',
-        '- '+d.course+' 교육과정 안에서 배우는 방법만 써 줘.',
-        '- 한 번에 길게 말하지 말고, 한 단계씩 짧게 설명한 다음 내가 이해했는지 질문 하나로 확인하고 넘어가 줘.',
-        '- 왜 그렇게 되는지 이유를 꼭 말해 줘.', prov===2?'- 그림은 영상에 이미 있으니 새로 그리지 말고, 어디를 봐야 하는지 좌표나 표로 짚어 줘.':'- 그래프나 그림이 도움이 되면 정확하게 그려 줘. 좌표·교점·꼭짓점은 계산해서 맞게.',
-        '- 정답은 이미 알고 있으니까 답보다 과정을 이해시키는 데 집중해 줘.');
-      if(/근계관|접접/.test(txt)) L.push('- 영상에서 쓴 말(근계관 = 근과 계수의 관계, 접접 = 접하면 연립해서 판별식 D=0)은 그대로 써 줘.');
-      L.push('- 친근한 반말로, 쉬운 말로.');
+      L.push('',...RULE,...TAIL(d.course));
+      if(/근계관|접접/.test(JSON.stringify(S))) L.push('- 영상에서 쓴 말(근계관 = 근과 계수의 관계, 접접 = 접하면 연립해서 판별식 D=0)은 그대로 써 줘.');
       return L.join('\n');
     }
     function askAI(prov,ks){
