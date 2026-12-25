@@ -94,7 +94,10 @@ if(!v && PG){
 if(!v && !PG){ document.getElementById('msg').textContent=QS.get('me')?(ME?'이 폰은 이제 막힘 기록에서 빠져요 (쌤 폰)':'이 폰도 다시 막힘 기록에 들어가요'):'책에 있는 QR을 찍어 주세요'; }
 else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
   const u=m[v];
-  if(!u){document.getElementById('msg').innerHTML='이 문제의 풀이 영상은 아직 준비 중이에요.<br>찍어 줘서 이 문제부터 먼저 만들게요!'; want(v); return;}
+  if(!u){document.getElementById('msg').innerHTML='이 문제의 풀이 영상은 아직 준비 중이에요.<br>찍어 줘서 이 문제부터 먼저 만들게요!'; want(v);
+    /* 12-25 수업 라이브에서 이 문제를 푼 구간이 앱에 있으면 그리로 (영상은 앱에 로그인한 우리 학생만) */
+    fetch('https://mathtutor-6vwy.onrender.com/api/clip/has?v='+encodeURIComponent(v)).then(r=>r.json()).then(d=>{ if(d.ok) document.getElementById('msg').innerHTML='쌤이 수업에서 푼 영상이 있어요.<br><a href="'+d.url+'" style="display:inline-block;margin-top:14px;padding:13px 22px;border-radius:12px;background:#1E2A52;color:#fff;font-weight:800;text-decoration:none">🎬 수업 풀이 보기</a>'; }).catch(()=>{});
+    return;}
   if(/\.mp4(\?|$)/.test(u)){   // 이 사이트에 올린 영상은 바로 재생 — 세로판(…mp4)·가로판(…_w.mp4), 폰 방향을 돌리면 보던 시간 그대로 바꿈
     document.getElementById('wait').style.display='none';
     const p=document.getElementById('player'),vd=document.getElementById('vid');p.style.display='flex';
