@@ -9,8 +9,8 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;c
 .logo{font-weight:800;letter-spacing:.12em;font-size:22px}.logo span{color:var(--pink)}
 .id{display:inline-block;margin-top:14px;font-size:13px;background:#EEF6FD;border-radius:8px;padding:3px 10px}
 p{color:#66738F;line-height:1.6;font-size:15px}
-.player{display:none;flex-direction:column;align-items:center;min-height:100vh;background:#111}
-.player video{width:100vw;height:calc(100vh - 46px);height:calc(100dvh - 46px);object-fit:contain;background:#000;display:block}
+.player{display:none;flex-direction:column;align-items:center;height:100vh;height:100dvh;background:#111}.player>*{flex:none}.player>video{flex:0 1 auto;min-height:0}   /* 버튼·칩 줄이 몇 줄이든 영상이 줄어 한 화면에 다 들어감 (12-26) */
+.player video{width:100vw;height:calc(100vh - 46px - var(--ls,0px));height:calc(100dvh - 46px - var(--ls,0px));object-fit:contain;background:#000;display:block}
 body.land .player video{height:100vh;height:100dvh}
 body.land .bar{position:fixed;top:0;right:0;width:auto;max-width:none;gap:14px;background:rgba(17,17,17,.72);border-bottom-left-radius:14px;transition:opacity .4s}
 body.land .bar.hide{opacity:0;pointer-events:none}body.land .bar>span:first-child{display:none}
@@ -37,7 +37,7 @@ video::cue{font-size:18px;background:rgba(20,20,24,.85);color:#fff;line-height:1
 .ctl button{white-space:nowrap;background:#2A2D35;color:#F2EEE4;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:14px;letter-spacing:0}
 .chap{display:none;width:100%;box-sizing:border-box;padding:8px 14px 4px;background:#111}
 body.hasch .chap{display:block}
-body.hasch .player video{height:calc(100vh - 46px - 74px);height:calc(100dvh - 46px - 74px)}
+body.hasch .player video{height:calc(100vh - 46px - 74px - var(--ls,0px));height:calc(100dvh - 46px - 74px - var(--ls,0px))}
 .tl{position:relative;height:8px;margin:6px 4px 14px;background:#3A3D45;border-radius:4px;cursor:pointer}
 .tl .tf{position:absolute;left:0;top:0;bottom:0;width:0;background:#E0479E;border-radius:4px}
 .tl .tk{position:absolute;top:-5px;width:3px;height:18px;background:#F2EEE4;border-radius:2px;transform:translateX(-1px)}
@@ -48,6 +48,16 @@ body.land .chap,.player:fullscreen .chap{position:fixed;left:0;bottom:56px;width
 body.land.hasch .player video{height:100vh;height:100dvh}
 body.land .chap .tl,.player:fullscreen .chap .tl{display:none}
 body.land .chap.hide,.player:fullscreen .chap.hide{opacity:0;pointer-events:none}
+/* 12-26 수업 풀이 버튼 — 수업 라이브에서 푼 구간이 있을 때만. 세로는 맨 아래 한 줄, 가로·크게 보기는 왼쪽 위(버튼 줄과 같이 숨음) */
+.lsn{display:none}body.hasls{--ls:54px}body.hasls .lsn{display:block;width:100%;height:54px;box-sizing:border-box;padding:0 14px 10px}
+.lsn a,.sh .lsa{display:flex;align-items:center;justify-content:center;height:44px;border-radius:13px;background:#1E2A52;border:1px solid #6F86C9;color:#fff;font-size:15px;font-weight:700;letter-spacing:0;text-decoration:none;box-sizing:border-box}.sh .lsa{margin-top:10px}
+body.land.hasls .lsn{position:fixed;left:max(10px,env(safe-area-inset-left));top:8px;width:auto;height:auto;padding:0;transition:opacity .4s}
+body.hasls .player:fullscreen .lsn{position:fixed;left:10px;top:8px;width:auto;height:auto;padding:0;transition:opacity .4s}
+body.hasls .player:-webkit-full-screen .lsn{position:fixed;left:10px;top:8px;width:auto;height:auto;padding:0}
+body.land .lsn a{height:38px;padding:0 14px;font-size:14px;background:rgba(30,42,82,.88)}
+.player:fullscreen .lsn a{height:38px;padding:0 14px;font-size:14px;background:rgba(30,42,82,.88)}
+body.land .bar.hide~.lsn{opacity:0;pointer-events:none}
+.player:fullscreen .bar.hide~.lsn{opacity:0;pointer-events:none}
 @media (max-width:400px){.bar{padding:10px 6px}.ctl{gap:4px}.ctl button{padding:6px 6px;font-size:12.5px}}
 .plist{min-height:100vh;background:linear-gradient(115deg,#CBF2EA,#B4DDF7 48%,#CDCDF5);padding:18px 14px 30px;box-sizing:border-box}
 .plist .hd{background:#1B1D22;color:#F2EEE4;border-radius:18px;padding:16px 18px;margin:0 auto 12px;max-width:480px}
@@ -62,6 +72,7 @@ body.land .chap.hide,.player:fullscreen .chap.hide{opacity:0;pointer-events:none
 <div class="player" id="player"><video id="vid" controls playsinline preload="auto" crossorigin="anonymous" controlslist="nofullscreen nodownload noplaybackrate" disablepictureinpicture><track id="trk" kind="subtitles" srclang="ko" label="자막"></video>
 <div class="chap" id="chap"><div class="tl" id="tl"><div class="tf" id="tf"></div></div><div class="chips" id="chips"></div></div>
 <div class="bar"><span>ORIGIN</span><span class="ctl"><button id="back">⟲ 10초</button><button id="spd">1배속</button><button id="cc">자막 끔</button><button id="fs">⛶ 크게</button><button id="stuck">🙋 막혔어요</button></span><b id="cap"></b></div>
+<div class="lsn" id="lsn"></div>
 <div class="sheet" id="sheet" hidden><div class="sh" id="sh"></div></div></div>
 <script>
 const QS=new URLSearchParams(location.search), v=QS.get('v')||'';
@@ -122,6 +133,13 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     vd.addEventListener('loadedmetadata',()=>cc(ccOn,false));
     vd.addEventListener('volumechange',()=>{ if((vd.muted||vd.volume===0)&&!ccOn) cc(true,false); });
     cc(ccOn,false);
+    // 12-26 광희쌤: 수업에서도 푼 문제면 '수업 풀이 보기' 버튼 — 이 영상은 그대로 바로 재생하고, 고르고 싶을 때만 누름(새 창, 이 영상은 멈춤)
+    let LS=''; const lsA=()=>LS?'<a class="lsa" href="'+LS+'" target="_blank" rel="noopener">🎬 수업 풀이 보기</a>':'';
+    fetch('https://mathtutor-6vwy.onrender.com/api/clip/has?v='+encodeURIComponent(v)).then(r=>r.json()).then(d=>{
+      if(!d.ok||!/^https:\/\/mathtutor-6vwy\.onrender\.com\/\?clip=[\w-]+$/.test(d.url)) return;
+      LS=d.url; document.getElementById('lsn').innerHTML=lsA(); document.body.classList.add('hasls');
+    }).catch(()=>{});
+    document.getElementById('player').addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.lsa')){ quiet=true; vd.pause(); setTimeout(()=>{quiet=false;},300); } });
     // 전체화면: 영상만 키우면(기본 버튼) 우리 버튼이 사라지므로, 버튼까지 포함한 재생 화면 전체를 키운다
     const pl=document.getElementById('player'), fsb=document.getElementById('fs');
     const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -194,7 +212,7 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
     }
     let answered=false;
     function endSheet(){
-      openSheet('<h3>끝까지 봤어요 👏</h3><div class="sub">풀이가 이해됐어요?</div><div class="bigs"><button class="b-ok" id="eok">👍 이해됐어요</button><button class="b-no" id="eno">🤔 이해 안 됐어요</button></div><button class="shx" id="shx">닫기</button>');
+      openSheet('<h3>끝까지 봤어요 👏</h3><div class="sub">풀이가 이해됐어요?</div><div class="bigs"><button class="b-ok" id="eok">👍 이해됐어요</button><button class="b-no" id="eno">🤔 이해 안 됐어요</button></div>'+lsA()+'<button class="shx" id="shx">닫기</button>');
       document.getElementById('shx').onclick=closeSheet;
       document.getElementById('eok').onclick=()=>{ if(!answered){answered=true; ev('ok'); flush();} closeSheet(); toast('좋아요! 👍'); };
       document.getElementById('eno').onclick=noSheet;
@@ -204,7 +222,7 @@ else fetch('videos.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{
       const sel=new Set(ks.filter(k=>said.has(k>=0?'k'+k:'t0')));   // 막혔어요 누른 단계는 미리 골라 둠
       openSheet('<h3>🤔 어느 부분이 이해 안 됐어요?</h3><div class="sub">여러 개 골라도 돼요. 안 고르면 풀이 전체를 물어봐요.</div><div class="opts" id="nsteps">'
         +ks.map(k=>'<button data-k="'+k+'" class="'+(sel.has(k)?'on':'')+'">'+stepName(k)+'</button>').join('')+'</div>'
-        +'<div class="lbl">🤖 AI한테 물어보기</div>'+aiBtns+'<button class="shx" id="shx">닫기</button>');
+        +lsA()+'<div class="lbl">🤖 AI한테 물어보기</div>'+aiBtns+'<button class="shx" id="shx">닫기</button>');
       sh.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; sel.has(k)?sel.delete(k):sel.add(k); b.classList.toggle('on',sel.has(k)); });
       const commit=()=>{ if(answered) return; answered=true; (sel.size?[...sel]:[-9]).forEach(k=>ev('no',{k:k})); flush(); };
       sh.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{ commit(); askAI(+b.dataset.ai,[...sel].sort((a,b)=>a-b)); });
